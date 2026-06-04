@@ -23,13 +23,13 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include <util/atomic.h>
 #include <inttypes.h>
 
-volatile uint32_t g_millis = 0;
+static volatile uint32_t time_ms = 0;
 
 ISR(TIMER1_COMPA_vect) {
-	g_millis++;
+	time_ms++;
 }
 
-void SetupTimer1(void) {
+void Timer1_init(void) {
 	/*
 		references
 		concept: making embedded systems elicia white page 111
@@ -86,10 +86,10 @@ void SetupTimer1(void) {
 	
 }
 
-uint32_t get_current_ms(void) {
+uint32_t Timer1_get_ms(void) {
 	uint32_t m;
 	ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
-		m = g_millis;
+		m = time_ms;
 	}
 	return m;
 }

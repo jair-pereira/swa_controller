@@ -2,5 +2,5 @@
 #pragma once
 #include <inttypes.h>
 
-void SetupTimer1(void);
-uint32_t get_current_ms(void);
+void Timer1_init(void);
+uint32_t Timer1_get_ms(void);

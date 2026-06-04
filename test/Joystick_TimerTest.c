@@ -95,7 +95,7 @@ static void TimedCommandList_Init(TimedCommands *cmds){
 }
 
 static void UpdateState(TimedCommands *cmds, uint8_t *idx_next, uint32_t *start_time){
-	uint32_t elapsed = get_current_ms() - *start_time;
+	uint32_t elapsed = Timer1_get_ms() - *start_time;
 
 	if(*idx_next < cmd_size && cmds[*idx_next].time_ms <= elapsed){
 		switch(cmds[*idx_next].target){
@@ -110,7 +110,7 @@ static void UpdateState(TimedCommands *cmds, uint8_t *idx_next, uint32_t *start_
 	}
 	if(*idx_next>=cmd_size){
 		*idx_next = 2;
-		*start_time = get_current_ms();
+		*start_time = Timer1_get_ms();
 	}
 }
 
@@ -127,9 +127,9 @@ int main(void) {
 	uint32_t start_time;
 	uint8_t cmd_next  = 0;
 	TimedCommandList_Init(mycmds);
-	SetupTimer1();
+	Timer1_init();
 
-	start_time = get_current_ms();
+	start_time = Timer1_get_ms();
 	// Once that's done, we'll enter an infinite loop.
 	for (;;)
 	{
