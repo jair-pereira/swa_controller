@@ -20,7 +20,7 @@ OPTIMIZATION = s
 
 TARGET       = build/Joystick
 LIB_DIRS     := $(wildcard lib/*/)
-SRC          = test/Joystick_BufferTest.c Descriptors.c $(LUFA_SRC_USB) $(LUFA_SRC_SERIAL) $(wildcard $(addsuffix *.c,$(LIB_DIRS)))
+SRC          = test/Joystick_QueueTest.c Descriptors.c $(LUFA_SRC_USB) $(LUFA_SRC_SERIAL) $(wildcard $(addsuffix *.c,$(LIB_DIRS)))
 LUFA_PATH    = ./lib/external/lufa/LUFA
 
 CC_FLAGS     = -DUSE_LUFA_CONFIG_HEADER -IConfig/ $(addprefix -I,$(LIB_DIRS))

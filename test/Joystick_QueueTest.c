@@ -129,7 +129,7 @@ static void TimedCommandList_Init(TimedCommands *cmds, CircularQueue_t *my_queue
 }
 
 static void UpdateState(TimedCommands *cmds, uint8_t *idx_next, uint32_t *start_time){
-	uint32_t elapsed = get_current_ms() - *start_time;
+	uint32_t elapsed = Timer1_get_ms() - *start_time;
 
 	if(*idx_next < CMD_SIZE && cmds[*idx_next].time_ms <= elapsed){
 		switch(cmds[*idx_next].target){
@@ -144,7 +144,7 @@ static void UpdateState(TimedCommands *cmds, uint8_t *idx_next, uint32_t *start_
 	}
 	if(*idx_next>=CMD_SIZE){
 		*idx_next = 2;
-		*start_time = get_current_ms();
+		*start_time = Timer1_get_ms();
 	}
 }
 
@@ -164,9 +164,9 @@ int main(void) {
 	CircularQueue_init(&my_queue, buffer_data, BUFFER_SIZE);
 	ISR_RX_Mock(&my_queue);
 	TimedCommandList_Init(mycmds, &my_queue);
-	SetupTimer1();
+	Timer1_init();
 
-	start_time = get_current_ms();
+	start_time = Timer1_get_ms();
 	// Once that's done, we'll enter an infinite loop.
 	for (;;)
 	{
