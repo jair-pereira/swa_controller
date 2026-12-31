@@ -1,10 +1,11 @@
+// SPDX-FileCopyrightText: 2026 Jair Pereira Junior
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 #include <inttypes.h>
 
 typedef struct{
-    uint8_t *data;     // stores bytes
+    uint8_t *data;    // stores bytes
     uint8_t max_size; // the actual max size is 128 due to the modulo hack (todo: search possible solutions if bottleneck)
     volatile uint8_t write_idx;
     volatile uint8_t read_idx;
