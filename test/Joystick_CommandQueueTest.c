@@ -37,7 +37,7 @@ these buttons for our use.
 
 #include "Timer1.h"
 #include "CircularQueue.h"
-#include "CommandQueue.h"
+#include "TimedCommandQueue.h"
 #include "../Joystick.h"
 
 uint16_t command_btn = SWITCH_RELEASE;
@@ -45,7 +45,7 @@ uint8_t command_lx   = STICK_CENTER, command_ly = STICK_CENTER;
 uint8_t command_rx   = STICK_CENTER, command_ry = STICK_CENTER;
 uint8_t command_hat  = HAT_CENTER;
 
-#define CMD_SIZE 64
+#define CMD_SIZE 128
 #define BUFFER_SIZE 128
 static TimedCommand_t mycmds[CMD_SIZE];
 static uint8_t buffer_data[BUFFER_SIZE];
