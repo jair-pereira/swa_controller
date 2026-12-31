@@ -8,12 +8,7 @@ Follow similar design to CircularQueue adapted to store TimedCommands
 
 #pragma once
 #include <inttypes.h>
-
-typedef struct{
-    uint8_t target;
-    uint16_t value;
-    uint32_t time_ms;
-} TimedCommand_t;
+#include "TimedCommand.h"
 
 typedef struct{
     TimedCommand_t *data;

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jair Pereira Junior
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "CommandQueue.h"
+#include "TimedCommandQueue.h"
 #include <inttypes.h>
 
 void CommandQueue_init(CommandQueue_t *cq, TimedCommand_t *data, uint8_t max_size){
