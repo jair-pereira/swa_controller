@@ -1,3 +1,6 @@
 [submodule "lib/external/lufa"]
 	path = lib/external/lufa
 	url = https://github.com/abcminiuser/lufa.git
+[submodule "lib/external/cobs-c"]
+	path = lib/external/cobs-c
+	url = https://github.com/cmcqueen/cobs-c.git
