@@ -18,6 +18,8 @@ F_CPU        = 16000000
 F_USB        = $(F_CPU)
 OPTIMIZATION = s
 
+$(shell mkdir -p build)
+
 TARGET       = build/$(TEST)
 OBJDIR       = obj/$(TEST)
 LIB_DIRS     := $(wildcard lib/*/) $(wildcard lib/external/*/)
