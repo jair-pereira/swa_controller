@@ -28,7 +28,7 @@ these buttons for our use.
 	* This modified version of Joystick.c is under GPL-3.0 or later
 		Major Changes:
 		 - (2026 May) Implemented timed commands
-		 - (2026 May) Implemented circular buffer for RX
+		 - (2026 May) Implemented circular queue for RX
 
 	* Copyright (C) 2026  Jair Pereira Junior
 	* SPDX-License-Identifier: GPL-3.0-or-later
@@ -48,7 +48,8 @@ these buttons for our use.
  */
 
 #include "Timer1.h"
-#include "../Joystick.h"
+#include "CircularQueue.h"
+#include "Joystick.h"
 
 uint16_t command_btn;
 uint8_t command_lx, command_ly, command_rx, command_ry, command_hat;
@@ -59,45 +60,78 @@ typedef struct {
 	uint32_t time_ms;
 } TimedCommands;
 
-#define cmd_size 6
-static TimedCommands mycmds[cmd_size];
+#define CMD_SIZE 6
+#define BUFFER_SIZE 128
+static TimedCommands mycmds[CMD_SIZE];
+static uint8_t buffer_data[BUFFER_SIZE];
 
-static void TimedCommandList_Init(TimedCommands *cmds){
-    uint8_t i = 0;
-	cmds[i].target  = 0; // BTN
-	cmds[i].value   = 0x1000; // HOME
-	cmds[i].time_ms = 1000;
+static void CircularQueue_push2bytes(CircularQueue_t *my_queue, uint16_t value){
+	CircularQueue_push(my_queue, (value >> 8) & 0xFF);
+	CircularQueue_push(my_queue,  value 	  & 0xFF);
+}
 
-	i++;
-	cmds[i].target  = 0; // BTN
-	cmds[i].value   = 0x00; // RELEASE
-	cmds[i].time_ms = 1060;
+static void CircularQueue_push4bytes(CircularQueue_t *my_queue, uint32_t value){
+	CircularQueue_push(my_queue, (value >> 24) & 0xFF);
+	CircularQueue_push(my_queue, (value >> 16) & 0xFF);
+	CircularQueue_push(my_queue, (value >> 8)  & 0xFF);
+	CircularQueue_push(my_queue,  value        & 0xFF);
+}
 
-	i++;
-	cmds[i].target  = 1; // HAT
-	cmds[i].value   = 0x02; // RIGHT
-	cmds[i].time_ms = 1200;
+static void ISR_RX_Mock(CircularQueue_t *my_queue){	
+	// HOME
+	CircularQueue_push(my_queue, 0);
+	CircularQueue_push2bytes(my_queue, 0x1000);
+	CircularQueue_push4bytes(my_queue, 140);
 
-	i++;
-	cmds[i].target  = 1; // HAT
-	cmds[i].value   = 0x08; // CENTER
-	cmds[i].time_ms = 1260;
+	CircularQueue_push(my_queue, 0);
+	CircularQueue_push2bytes(my_queue, 0x00);
+	CircularQueue_push4bytes(my_queue, 200);
 
-	i++;
-	cmds[i].target  = 1; // HAT
-	cmds[i].value   = 0x06; // LEFT
-	cmds[i].time_ms = 1400;
+	// HAT LEFT
+	CircularQueue_push(my_queue, 1);
+	CircularQueue_push2bytes(my_queue, 0x06);
+	CircularQueue_push4bytes(my_queue, 300);
 
-	i++;
-	cmds[i].target  = 1; // HAT
-	cmds[i].value   = 0x08; // CENTER
-	cmds[i].time_ms = 1460;
+	CircularQueue_push(my_queue, 1);
+	CircularQueue_push2bytes(my_queue, 0x08);
+	CircularQueue_push4bytes(my_queue, 360);
+
+	// HAT RIGHT
+	CircularQueue_push(my_queue, 1);
+	CircularQueue_push2bytes(my_queue, 0x02);
+	CircularQueue_push4bytes(my_queue, 500);
+
+	CircularQueue_push(my_queue, 1);
+	CircularQueue_push2bytes(my_queue, 0x08);
+	CircularQueue_push4bytes(my_queue, 560);
+
+}
+
+static void TimedCommandList_Init(TimedCommands *cmds, CircularQueue_t *my_queue){
+	uint8_t p0, p1, p2, p3;
+	uint8_t i = 0;
+	while(CircularQueue_pop(my_queue, &p0)){
+		// target
+		cmds[i].target  = p0;
+
+		// value
+		CircularQueue_pop(my_queue, &p1);
+		CircularQueue_pop(my_queue, &p0);
+		cmds[i].value   = ((uint16_t)p1 << 8)  | (uint16_t)p0;
+		
+		// time
+		CircularQueue_pop(my_queue, &p3);
+		CircularQueue_pop(my_queue, &p2);
+		CircularQueue_pop(my_queue, &p1);
+		CircularQueue_pop(my_queue, &p0);
+		cmds[i++].time_ms = ((uint32_t)p3 << 24) | ((uint32_t)p2 << 16) | ((uint32_t)p1 << 8) | (uint32_t)p0;
+	}
 }
 
 static void UpdateState(TimedCommands *cmds, uint8_t *idx_next, uint32_t *start_time){
 	uint32_t elapsed = Timer1_get_ms() - *start_time;
 
-	if(*idx_next < cmd_size && cmds[*idx_next].time_ms <= elapsed){
+	if(*idx_next < CMD_SIZE && cmds[*idx_next].time_ms <= elapsed){
 		switch(cmds[*idx_next].target){
 			case 0: 
 				command_btn = cmds[*idx_next].value;
@@ -108,7 +142,7 @@ static void UpdateState(TimedCommands *cmds, uint8_t *idx_next, uint32_t *start_
 		}
 		(*idx_next)++;
 	}
-	if(*idx_next>=cmd_size){
+	if(*idx_next>=CMD_SIZE){
 		*idx_next = 2;
 		*start_time = Timer1_get_ms();
 	}
@@ -126,7 +160,10 @@ int main(void) {
 	// Timer test
 	uint32_t start_time;
 	uint8_t cmd_next  = 0;
-	TimedCommandList_Init(mycmds);
+	CircularQueue_t my_queue;
+	CircularQueue_init(&my_queue, buffer_data, BUFFER_SIZE);
+	ISR_RX_Mock(&my_queue);
+	TimedCommandList_Init(mycmds, &my_queue);
 	Timer1_init();
 
 	start_time = Timer1_get_ms();

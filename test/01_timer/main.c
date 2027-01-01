@@ -48,7 +48,7 @@ these buttons for our use.
  */
 
 #include "Timer1.h"
-#include "../Joystick.h"
+#include "Joystick.h"
 
 uint16_t command_btn;
 uint8_t command_lx, command_ly, command_rx, command_ry, command_hat;
@@ -64,84 +64,34 @@ static TimedCommands mycmds[cmd_size];
 
 static void TimedCommandList_Init(TimedCommands *cmds){
     uint8_t i = 0;
-
-	uint16_t value = 0x1000; // HOME
-	uint8_t b0 =  value       & 0xFF;
-	uint8_t b1 = (value >> 8) & 0xFF;
-
-	uint32_t time = 1000;
-	uint8_t t0 =  time        & 0xFF;
-	uint8_t t1 = (time >> 8)  & 0xFF;
-	uint8_t t2 = (time >> 16) & 0xFF;
-	uint8_t t3 = (time >> 24) & 0xFF;
-    cmds[i].target  = 0; // BTN
-	cmds[i].value   = ((uint16_t)b1 << 8)  | (uint16_t)b0;
-	cmds[i].time_ms = ((uint32_t)t3 << 24) | ((uint32_t)t2 << 16) | ((uint32_t)t1 << 8) | (uint32_t)t0;
+	cmds[i].target  = 0; // BTN
+	cmds[i].value   = 0x1000; // HOME
+	cmds[i].time_ms = 1000;
 
 	i++;
-	value = 0x00; // RELEASE
-	b0 =  value       & 0xFF;
-	b1 = (value >> 8) & 0xFF;
-    time = 1060;
-	t0 =  time        & 0xFF;
-	t1 = (time >> 8)  & 0xFF;
-	t2 = (time >> 16) & 0xFF;
-	t3 = (time >> 24) & 0xFF;
-	cmds[i].target  = 0; // BTN	
-	cmds[i].value   = ((uint16_t)b1 << 8)  | (uint16_t)b0;
-	cmds[i].time_ms = ((uint32_t)t3 << 24) | ((uint32_t)t2 << 16) | ((uint32_t)t1 << 8) | (uint32_t)t0;
+	cmds[i].target  = 0; // BTN
+	cmds[i].value   = 0x00; // RELEASE
+	cmds[i].time_ms = 1060;
 
 	i++;
-	value = 0x02; // RIGHT
-	b0 =  value       & 0xFF;
-	b1 = (value >> 8) & 0xFF;
-    time = 1200;
-	t0 =  time        & 0xFF;
-	t1 = (time >> 8)  & 0xFF;
-	t2 = (time >> 16) & 0xFF;
-	t3 = (time >> 24) & 0xFF;
 	cmds[i].target  = 1; // HAT
-	cmds[i].value   = ((uint16_t)b1 << 8)  | (uint16_t)b0;
-	cmds[i].time_ms = ((uint32_t)t3 << 24) | ((uint32_t)t2 << 16) | ((uint32_t)t1 << 8) | (uint32_t)t0;
+	cmds[i].value   = 0x02; // RIGHT
+	cmds[i].time_ms = 1200;
 
 	i++;
-	value = 0x08; // CENTER
-	b0 =  value       & 0xFF;
-	b1 = (value >> 8) & 0xFF;
-    time = 1260;
-	t0 =  time        & 0xFF;
-	t1 = (time >> 8)  & 0xFF;
-	t2 = (time >> 16) & 0xFF;
-	t3 = (time >> 24) & 0xFF;
 	cmds[i].target  = 1; // HAT
-	cmds[i].value   = ((uint16_t)b1 << 8)  | (uint16_t)b0;
-	cmds[i].time_ms = ((uint32_t)t3 << 24) | ((uint32_t)t2 << 16) | ((uint32_t)t1 << 8) | (uint32_t)t0;
+	cmds[i].value   = 0x08; // CENTER
+	cmds[i].time_ms = 1260;
 
 	i++;
-	value = 0x06; // LEFT
-	b0 =  value       & 0xFF;
-	b1 = (value >> 8) & 0xFF;
-    time = 1400;
-	t0 =  time        & 0xFF;
-	t1 = (time >> 8)  & 0xFF;
-	t2 = (time >> 16) & 0xFF;
-	t3 = (time >> 24) & 0xFF;
 	cmds[i].target  = 1; // HAT
-	cmds[i].value   = ((uint16_t)b1 << 8)  | (uint16_t)b0;
-	cmds[i].time_ms = ((uint32_t)t3 << 24) | ((uint32_t)t2 << 16) | ((uint32_t)t1 << 8) | (uint32_t)t0;
+	cmds[i].value   = 0x06; // LEFT
+	cmds[i].time_ms = 1400;
 
 	i++;
-	value = 0x08; // CENTER
-	b0 =  value       & 0xFF;
-	b1 = (value >> 8) & 0xFF;
-    time = 1460;
-	t0 =  time        & 0xFF;
-	t1 = (time >> 8)  & 0xFF;
-	t2 = (time >> 16) & 0xFF;
-	t3 = (time >> 24) & 0xFF;
 	cmds[i].target  = 1; // HAT
-	cmds[i].value   = ((uint16_t)b1 << 8)  | (uint16_t)b0;
-	cmds[i].time_ms = ((uint32_t)t3 << 24) | ((uint32_t)t2 << 16) | ((uint32_t)t1 << 8) | (uint32_t)t0;
+	cmds[i].value   = 0x08; // CENTER
+	cmds[i].time_ms = 1460;
 }
 
 static void UpdateState(TimedCommands *cmds, uint8_t *idx_next, uint32_t *start_time){

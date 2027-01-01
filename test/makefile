@@ -18,9 +18,10 @@ F_CPU        = 16000000
 F_USB        = $(F_CPU)
 OPTIMIZATION = s
 
-TARGET       = build/Joystick
-LIB_DIRS     := $(wildcard lib/*/)
-SRC          = test/Joystick_DecodeTest.c Descriptors.c $(LUFA_SRC_USB) $(LUFA_SRC_SERIAL) $(wildcard $(addsuffix *.c,$(LIB_DIRS)))
+TARGET       = build/$(TEST)
+OBJDIR       = obj/$(TEST)
+LIB_DIRS     := $(wildcard lib/*/) $(wildcard lib/external/*/)
+SRC          = test/$(TEST)/main.c Descriptors.c $(LUFA_SRC_USB) $(LUFA_SRC_SERIAL) $(wildcard $(addsuffix *.c,$(LIB_DIRS)))
 LUFA_PATH    = ./lib/external/lufa/LUFA
 
 CC_FLAGS     = -DUSE_LUFA_CONFIG_HEADER -IConfig/ $(addprefix -I,$(LIB_DIRS))

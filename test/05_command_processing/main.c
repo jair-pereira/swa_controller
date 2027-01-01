@@ -27,9 +27,10 @@ these buttons for our use.
  /*
     * This modified version of Joystick.c is under GPL-3.0 or later
         Major Changes:
-         - (2026 May) Implemented timed commands
-         - (2026 May) Implemented circular queue for RX
+         - (2026 May)      Implemented timed commands
+         - (2026 May)      Implemented circular queue for RX
          - (2026 December) Implemented timed commands queue 
+         - (2027 January)  Implemented timed commands decoding (cobs)
 
     * Copyright (C) 2026  Jair Pereira Junior
     * SPDX-License-Identifier: GPL-3.0-or-later 
@@ -38,7 +39,8 @@ these buttons for our use.
 #include "Timer1.h"
 #include "CircularQueue.h"
 #include "TimedCommandQueue.h"
-#include "../Joystick.h"
+#include "TimedCommandProcessing.h"
+#include "Joystick.h"
 
 uint16_t command_btn = SWITCH_RELEASE;
 uint8_t command_lx   = STICK_CENTER, command_ly = STICK_CENTER;
@@ -50,61 +52,17 @@ uint8_t command_hat  = HAT_CENTER;
 static TimedCommand_t mycmds[CMD_SIZE];
 static uint8_t buffer_data[BUFFER_SIZE];
 
-static void CircularQueue_push2bytes(CircularQueue_t *my_queue, uint16_t value){
-    CircularQueue_push(my_queue, (value >> 8) & 0xFF);
-    CircularQueue_push(my_queue,  value       & 0xFF);
-}
-
-static void CircularQueue_push4bytes(CircularQueue_t *my_queue, uint32_t value){
-    CircularQueue_push(my_queue, (value >> 24) & 0xFF);
-    CircularQueue_push(my_queue, (value >> 16) & 0xFF);
-    CircularQueue_push(my_queue, (value >> 8)  & 0xFF);
-    CircularQueue_push(my_queue,  value        & 0xFF);
-}
-
-static void Mock_command(CircularQueue_t *my_queue, uint8_t target, uint16_t value, uint32_t time_ms){
-    CircularQueue_push(my_queue, target);
-    CircularQueue_push2bytes(my_queue, value);
-    CircularQueue_push4bytes(my_queue, time_ms);
-}
+static const uint8_t right_left[] = { // message from python cobs
+    0x04, 0x02, 0x05, 0x02, 0x03, 0x2C, 0x01, 0x01, 0x01, 0x00, // HAT_RIGHT  at 300
+    0x04, 0x02, 0x05, 0x08, 0x03, 0x68, 0x01, 0x01, 0x01, 0x00, // HAT_CENTER at 360
+    0x04, 0x02, 0x05, 0x06, 0x03, 0xF4, 0x01, 0x01, 0x01, 0x00, // HAT_LEFT   at 500
+    0x04, 0x02, 0x05, 0x08, 0x03, 0x30, 0x02, 0x01, 0x01, 0x00, // HAT_CENTER at 560
+};
 
 static void Mock_right_left(CircularQueue_t *my_queue){
-    Mock_command(my_queue, HAT,    HAT_RIGHT,      300);
-    Mock_command(my_queue, HAT,    HAT_CENTER,     360);
-    Mock_command(my_queue, HAT,    HAT_LEFT,       500);
-    Mock_command(my_queue, HAT,    HAT_CENTER,     560);
-}
-
-static void ISR_RX_Mock(CircularQueue_t *my_queue){
-    Mock_command(my_queue, Button, SWITCH_HOME,    140);
-    Mock_command(my_queue, Button, SWITCH_RELEASE, 200);
-    Mock_right_left(my_queue);
-}
-
-static uint8_t Serial_parse(CircularQueue_t *my_queue, TimedCommand_t *command){
-    uint8_t p0, p1, p2, p3;
-
-    // guard
-    if(!CircularQueue_pop(my_queue, &p0)) 
-        return 0; //note: breaking the sucess pattern
-
-    // target
-    command->target  = p0;
-
-    // value
-    CircularQueue_pop(my_queue, &p1);
-    CircularQueue_pop(my_queue, &p0);
-    command->value   = ((uint16_t)p1 << 8)  | (uint16_t)p0;
-        
-    // time
-    CircularQueue_pop(my_queue, &p3);
-    CircularQueue_pop(my_queue, &p2);
-    CircularQueue_pop(my_queue, &p1);
-    CircularQueue_pop(my_queue, &p0);
-    command->time_ms = ((uint32_t)p3 << 24) | ((uint32_t)p2 << 16) | ((uint32_t)p1 << 8) | (uint32_t)p0;
-
-    return 1;
-
+    for(uint8_t i = 0; i < sizeof(right_left); i++){
+        CircularQueue_push(my_queue, right_left[i]);
+    }
 }
 
 static void UpdateState(CommandQueue_t *cmds, uint32_t start_time){
@@ -136,21 +94,26 @@ int main(void) {
     uint32_t start_time;
     CircularQueue_t my_queue;
     CommandQueue_t cmd_queue;
-    TimedCommand_t command; // temporary 
+    uint8_t byte;
+    Message_t message; // holds a temporary message
     CircularQueue_init(&my_queue, buffer_data, BUFFER_SIZE);
     CommandQueue_init(&cmd_queue, mycmds, CMD_SIZE);
-    ISR_RX_Mock(&my_queue);
     Timer1_init();
 
     start_time = Timer1_get_ms();
     // Once that's done, we'll enter an infinite loop.
     for (;;)
     {
-        if(Serial_parse(&my_queue, &command)){
-            CommandQueue_push(&cmd_queue, &command);
+        if(CircularQueue_pop(&my_queue, &byte)){
+            if(CommandProcessing_feed(byte, &message) == MESSAGE_READY && message.mode == BATCH_CMD){
+                CommandQueue_push(&cmd_queue, &message.command);
+            }
         }
+
         UpdateState(&cmd_queue, start_time);
-        if(CommandQueue_is_empty(&cmd_queue)){ // reset
+
+        // loop commands
+        if(CommandQueue_is_empty(&cmd_queue) && CircularQueue_is_empty(&my_queue)){
             Mock_right_left(&my_queue);
             start_time = Timer1_get_ms();
         }
