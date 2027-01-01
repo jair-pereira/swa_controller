@@ -15,7 +15,7 @@ MessageStatus_t CommandProcessing_feed(uint8_t byte, Message_t *message){
     // accumulate encoded frame bytes until proper size to decode
     if(byte != 0x00){ // COBS messages always end with a 0
         if(length < ENCODED_SIZE)
-            encoded[length++] = byte;
+            encoded[length] = byte;
         if(length <= ENCODED_SIZE)
             length++; // expected length=ENCODED_SIZE-1, otherwise too long
     }
