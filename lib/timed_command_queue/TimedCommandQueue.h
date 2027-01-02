@@ -34,3 +34,7 @@ static inline uint8_t CommandQueue_is_empty(CommandQueue_t *cq){
 static inline uint8_t CommandQueue_is_full(CommandQueue_t *cq){
     return cq->read_idx == CommandQueue_next_idx(cq->write_idx, cq->max_size);
 }
+
+static inline uint8_t CommandQueue_count(CommandQueue_t *cq){
+    return (uint8_t)((cq->write_idx - cq->read_idx) & (cq->max_size - 1));
+}

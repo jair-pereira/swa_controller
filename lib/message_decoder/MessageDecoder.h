@@ -23,10 +23,4 @@ typedef struct{
     TimedCommand_t command;
 } Message_t;
 
-typedef enum{
-    MESSAGE_WAIT,
-    MESSAGE_READY,
-    MESSAGE_BAD,
-} MessageStatus_t;
-
-MessageStatus_t MessageDecoder_feed(uint8_t byte, Message_t *message);
+uint8_t MessageDecoder_process(uint8_t byte, Message_t *message); //1: message decoded, 0: error

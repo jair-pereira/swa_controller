@@ -95,7 +95,7 @@ int main(void) {
     for (;;)
     {
         if(CircularQueue_pop(&my_queue, &byte)){
-            if(MessageDecoder_feed(byte, &message) == MESSAGE_READY && message.mode == BATCH_CMD){
+            if(MessageDecoder_process(byte, &message) && message.mode == BATCH_CMD){
                 CommandQueue_push(&cmd_queue, &message.command);
             }
         }
