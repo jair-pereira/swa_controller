@@ -39,7 +39,7 @@ these buttons for our use.
 #include "Timer1.h"
 #include "CircularQueue.h"
 #include "TimedCommandQueue.h"
-#include "TimedCommandProcessing.h"
+#include "MessageDecoder.h"
 #include "Joystick.h"
 
 uint16_t command_btn = SWITCH_RELEASE;
@@ -105,7 +105,7 @@ int main(void) {
     for (;;)
     {
         if(CircularQueue_pop(&my_queue, &byte)){
-            if(CommandProcessing_feed(byte, &message) == MESSAGE_READY && message.mode == BATCH_CMD){
+            if(MessageDecoder_feed(byte, &message) == MESSAGE_READY && message.mode == BATCH_CMD){
                 CommandQueue_push(&cmd_queue, &message.command);
             }
         }

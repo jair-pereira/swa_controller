@@ -29,4 +29,4 @@ typedef enum{
     MESSAGE_BAD,
 } MessageStatus_t;
 
-MessageStatus_t CommandProcessing_feed(uint8_t byte, Message_t *message);
+MessageStatus_t MessageDecoder_feed(uint8_t byte, Message_t *message);

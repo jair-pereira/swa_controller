@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jair Pereira Junior
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "TimedCommandProcessing.h"
+#include "MessageDecoder.h"
 #include "cobs.h"
 
 #define ENCODED_SIZE (sizeof(Message_t) + 1) // 8 (message) +1 (cobs)
@@ -9,7 +9,7 @@
 static uint8_t encoded[ENCODED_SIZE];
 static uint8_t length = 0;
 
-MessageStatus_t CommandProcessing_feed(uint8_t byte, Message_t *message){
+MessageStatus_t MessageDecoder_feed(uint8_t byte, Message_t *message){
     MessageStatus_t status = MESSAGE_WAIT;
 
     // accumulate encoded frame bytes until proper size to decode
